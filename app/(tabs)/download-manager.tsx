@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import {
   ActivityIndicator,
   Alert,
@@ -60,6 +61,14 @@ function isDownloadableVideo(chapter: Chapter) {
 
 export default function DownloadManagerScreen() {
   const router = useRouter();
+
+  // Route guard: redirect to explore if not authenticated.
+  useFocusEffect(useCallback(() => {
+    if (getAuthJwt() === null) {
+      router.replace('/(tabs)/explore' as any);
+    }
+  }, [router]));
+
   const [bundles, setBundles] = useState<CourseBundle[]>([]);
   const [downloads, setDownloads] = useState<Record<string, DownloadInfo>>({});
   const [storage, setStorage] = useState<DeviceStorageStats>(ZERO_STORAGE);
