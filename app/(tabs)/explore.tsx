@@ -629,6 +629,25 @@ const INJECTED_JS = `
     }
   }, 3000);
 
+  // iOS only: also report "signed out" when this page load starts without a session (a sign-out
+  // that reloads the page never saw the JWT, so the poll above cannot detect it), and re-send
+  // AUTH_JWT when a session appears again. Both messages are idempotent on the native side.
+  if (${Platform.OS === 'ios' ? 'true' : 'false'}) {
+    var _iosSignedOutSent = false;
+    setInterval(function() {
+      var j = _getLocalStorageJwt();
+      if (!j) {
+        if (!_iosSignedOutSent) {
+          _iosSignedOutSent = true;
+          _postMessage({ type: 'AUTH_CLEARED' });
+        }
+      } else if (_iosSignedOutSent) {
+        _iosSignedOutSent = false;
+        _postMessage({ type: 'AUTH_JWT', jwt: j });
+      }
+    }, 1500);
+  }
+
   true;
 })();
 `.trim();

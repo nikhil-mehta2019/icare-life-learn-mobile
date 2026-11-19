@@ -22,6 +22,7 @@ import IcareOfflineDrm, {
 } from '../../modules/icare-offline-drm';
 import { getAllProgress, type ChapterProgress } from '../../store/offlineProgress';
 import { getAuthJwt } from './explore';
+import { useDownloadsAuthGuard } from '../../store/downloadsAuthGuard';
 
 const BG = '#0F1923';
 const CARD_BG = '#1C2B35';
@@ -455,6 +456,11 @@ export default function DownloadsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [modalItem, setModalItem] = useState<EnrichedDownload | null>(null);
+
+  // iOS: render nothing while signed out / unknown; drop cached titles if the session ends.
+  const authed = useDownloadsAuthGuard(() => {
+    setItems([]); setProgressMap({}); setEntitlementMap({}); setModalItem(null);
+  });
   const [expandedCourses, setExpandedCourses] = useState<Set<string>>(new Set());
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [collapsedInitialized, setCollapsedInitialized] = useState(false);
@@ -500,7 +506,7 @@ export default function DownloadsScreen() {
     }
   }, [refreshStorage]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (authed) load(); }, [load, authed]);
 
   useEffect(() => {
     const sub = onDownloadProgress((evt) => {
@@ -816,6 +822,8 @@ export default function DownloadsScreen() {
         return null;
     }
   }, [deviceStorage, enriched, handleDelete, navigateToPlayer, offlineBytes, expandedCourses, expandedModules, toggleCourse, toggleModule]);
+
+  if (!authed) return null;
 
   if (loading) {
     return (

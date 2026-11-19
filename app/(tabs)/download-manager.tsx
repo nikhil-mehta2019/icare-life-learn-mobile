@@ -21,6 +21,7 @@ import {
   type Module,
 } from '../../api/base44Client';
 import { getAuthJwt, getDeviceSecret } from './explore';
+import { useDownloadsAuthGuard } from '../../store/downloadsAuthGuard';
 import IcareOfflineDrm, { type DeviceStorageStats, type DownloadInfo } from '../../modules/icare-offline-drm';
 import {
   estimateChapterDownloadBytes,
@@ -80,6 +81,12 @@ export default function DownloadManagerScreen() {
   const [queueing, setQueueing] = useState(false);
   const [queueProgress, setQueueProgress] = useState({ done: 0, total: 0 });
 
+  // iOS: render nothing while signed out / unknown; drop cached titles if the session ends.
+  const authed = useDownloadsAuthGuard(() => {
+    setBundles([]); setDownloads({}); setSelected(new Set());
+    setExpandedCourses(new Set()); setExpandedModules(new Set());
+  });
+
   const load = useCallback(async () => {
     try {
       const [courses, existing, device] = await Promise.all([
@@ -123,7 +130,7 @@ export default function DownloadManagerScreen() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (authed) load(); }, [load, authed]);
 
   const allSelectable = useMemo(() =>
     bundles.flatMap((course) => course.modules.flatMap((module) => module.chapters))
@@ -215,6 +222,8 @@ export default function DownloadManagerScreen() {
       Alert.alert('Nothing queued', failures[0] ?? 'Please try again.');
     }
   }, [selectedChapters, queueing, enoughStorage, estimatedBytes, load, router]);
+
+  if (!authed) return null;
 
   if (loading) {
     return <View style={styles.center}><ActivityIndicator size="large" color={ACCENT} /><Text style={styles.muted}>Loading downloadable lessons…</Text></View>;
