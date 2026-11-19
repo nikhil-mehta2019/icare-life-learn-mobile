@@ -59,6 +59,13 @@ import { setWebFullscreen } from '../../store/webFullscreen';
 
 const BASE44_URL = 'https://icare-life-learn.base44.app';
 
+// The web app enables native-app-only behaviour (e.g. emailed checkout link) when it sees an
+// iPhone user agent that ends with the exact token iCareAppIOS. Android keeps its existing UA.
+const ANDROID_WEBVIEW_USER_AGENT =
+  'Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
+const IOS_WEBVIEW_USER_AGENT =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1 iCareAppIOS';
+
 // ─── Chapter URL patterns ────────────────────────────────────────────────────
 //
 // These are the single source-of-truth patterns.  The injected JS receives
@@ -905,7 +912,7 @@ export default function ExploreScreen() {
       injectedJavaScriptBeforeContentLoaded={Platform.OS === 'ios' ? INJECTED_JS + IOS_FULLSCREEN_JS + IOS_WEB_FULLSCREEN_POLYFILL : INJECTED_JS}
       onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
       onMessage={onMessage}
-      userAgent="Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+      userAgent={Platform.OS === 'ios' ? IOS_WEBVIEW_USER_AGENT : ANDROID_WEBVIEW_USER_AGENT}
     />
   );
 }
